@@ -1,0 +1,20 @@
+{
+	"name": "lines",
+	"private": true,
+	"packageManager": "pnpm@12.22.0",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"dev": "pnpm --parallel --filter @lines/web --filter @lines/worker dev",
+		"build": "pnpm --filter @lines/web build",
+		"lint": "biome check .",
+		"format": "biome check --write .",
+		"typecheck": "pnpm -r typecheck",
+		"test": "pnpm -r test"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.8",
+		"typescript": "7.0.2"
+	}
+}

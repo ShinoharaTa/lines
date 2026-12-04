@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+# 公開から 2 週間（分）経っていない版は入れない
+minimumReleaseAge: 20160
