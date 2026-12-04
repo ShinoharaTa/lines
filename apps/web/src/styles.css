@@ -17,6 +17,9 @@
 	--acc-hover: #1f3aa8;
 	--acc-ink: #ffffff;
 	--acc-soft: rgba(39, 71, 201, 0.07);
+	--rec: #d92d20;
+	--rec-text: #c4271b;
+	--scrim-ui: rgba(20, 20, 22, 0.42);
 	--r: 6px;
 	--ease: cubic-bezier(0.23, 1, 0.32, 1);
 	--safe-b: env(safe-area-inset-bottom, 0px);
@@ -48,6 +51,9 @@
 	--acc-hover: #a7bcff;
 	--acc-ink: #0f1733;
 	--acc-soft: rgba(138, 166, 255, 0.12);
+	--rec: #ff5a4e;
+	--rec-text: #ff8a80;
+	--scrim-ui: rgba(0, 0, 0, 0.6);
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
@@ -67,6 +73,9 @@
 		--acc-hover: #a7bcff;
 		--acc-ink: #0f1733;
 		--acc-soft: rgba(138, 166, 255, 0.12);
+		--rec: #ff5a4e;
+		--rec-text: #ff8a80;
+		--scrim-ui: rgba(0, 0, 0, 0.6);
 	}
 }
 
@@ -90,9 +99,13 @@ body {
 	overscroll-behavior-y: none;
 	min-height: 100dvh;
 }
-button {
+button,
+input,
+textarea {
 	font: inherit;
 	color: inherit;
+}
+button {
 	background: none;
 	border: 0;
 	cursor: pointer;
@@ -172,6 +185,18 @@ svg {
 .meta .dot::before {
 	content: "・";
 }
+.meta .bar {
+	color: var(--line-2);
+	margin: 0 6px;
+}
+.vh {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
 
 /* ボタン: 角は小さく、主ボタン以外は文字だけ */
 .btn {
@@ -187,8 +212,59 @@ svg {
 	white-space: nowrap;
 	color: var(--acc-2);
 }
+.btn.pri {
+	background: var(--acc);
+	color: var(--acc-ink);
+}
+.btn.pri:hover {
+	background: var(--acc-hover);
+}
+.btn.plain {
+	color: var(--text-2);
+}
+.btn.sm {
+	height: 32px;
+	padding: 0 10px;
+}
 .btn.tight {
 	padding: 0 4px;
+}
+.btn[disabled] {
+	color: var(--text-3);
+	background: transparent;
+	border: 1px solid var(--line-2);
+	pointer-events: none;
+}
+.bigbtn {
+	height: 48px;
+	min-width: 160px;
+	padding: 0 20px;
+	border-radius: var(--r);
+	background: var(--acc);
+	color: var(--acc-ink);
+	font-weight: 500;
+	font-size: var(--fs-l);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	white-space: nowrap;
+}
+.bigbtn:hover {
+	background: var(--acc-hover);
+}
+.bigbtn.ghost {
+	background: transparent;
+	color: var(--text);
+	border: 1px solid var(--line-2);
+}
+.bigbtn.danger {
+	background: var(--rec);
+	color: #fff;
+}
+.bigbtn[disabled] {
+	opacity: 0.4;
+	pointer-events: none;
 }
 
 .av {
@@ -441,7 +517,322 @@ svg {
 	flex: 1;
 }
 
-/* ---------- 自分・設定 ---------- */
+/* ---------- ルーム ---------- */
+.room {
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
+	position: relative;
+	color: var(--text);
+}
+.room-main {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+}
+.rhead {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	display: flex;
+	align-items: flex-start;
+	gap: 4px;
+	padding: 8px 8px 10px 4px;
+	background: var(--bg);
+	border-bottom: 1px solid var(--line);
+}
+.rhead .t {
+	flex: 1;
+	min-width: 0;
+	padding-top: 7px;
+}
+.rhead h1 {
+	font-size: var(--fs-l);
+	line-height: 1.4;
+	font-weight: 600;
+}
+.rhead .meta {
+	flex-wrap: nowrap;
+	overflow: hidden;
+	margin-top: 4px;
+}
+.rhead .meta > * {
+	flex: none;
+}
+.rhead .meta .shrink {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.rbody {
+	flex: 1;
+	padding: 12px 16px calc(130px + var(--safe-b));
+}
+.sec {
+	margin-top: 20px;
+}
+.label {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	font-size: var(--fs-s);
+	color: var(--text-3);
+	margin-bottom: 8px;
+}
+.label .full {
+	color: var(--acc-2);
+}
+.label .sp {
+	flex: 1;
+}
+.speakers {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 4px;
+}
+.spk {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 3px 0 0;
+	text-align: center;
+}
+.spk .ring {
+	position: relative;
+	border-radius: 50%;
+	display: block;
+}
+.spk.mute .ring .av {
+	opacity: 0.45;
+}
+.spk .nmw {
+	display: block;
+	width: 100%;
+	min-width: 0;
+}
+.spk .nm {
+	font-size: var(--fs-s);
+	line-height: 1.35;
+	color: var(--text);
+	max-width: 100%;
+	display: block;
+}
+.spk .sub {
+	font-size: var(--fs-s);
+	line-height: 1.35;
+	color: var(--text-3);
+	display: block;
+	max-width: 100%;
+}
+.spk.empty .ring .av {
+	background: transparent;
+	border: 1px solid var(--line-2);
+}
+.spk.empty .nm {
+	color: var(--text-3);
+}
+/* ホストの申請欄: カードにせず、罫線で区切る */
+.reqs .rq {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 0;
+	border-top: 1px solid var(--line);
+}
+.reqs .rq:last-of-type {
+	border-bottom: 1px solid var(--line);
+}
+.rq .b {
+	flex: 1;
+	min-width: 0;
+	line-height: 1.4;
+}
+.rq .n {
+	font-size: var(--fs-m);
+	font-weight: 500;
+}
+.rq .h {
+	font-size: var(--fs-s);
+	color: var(--text-3);
+}
+.reqs .note-line {
+	font-size: var(--fs-s);
+	color: var(--text-2);
+	padding: 0 0 8px;
+}
+.reqs .rq-more {
+	display: block;
+	width: 100%;
+	padding: 10px 0;
+	font-size: var(--fs-m);
+	color: var(--acc-2);
+	text-align: left;
+	border-bottom: 1px solid var(--line);
+}
+.reqs .none {
+	font-size: var(--fs-s);
+	color: var(--text-3);
+	padding: 8px 0;
+	border-top: 1px solid var(--line);
+	border-bottom: 1px solid var(--line);
+}
+
+/* 下の操作の帯 */
+.ctrl {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30;
+	background: var(--bg-2);
+	border-top: 1px solid var(--line);
+	padding: 8px 12px calc(6px + var(--safe-b));
+}
+.acts {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 8px;
+}
+.acts .side {
+	display: flex;
+}
+.acts .side.r {
+	justify-content: flex-end;
+}
+.act {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-width: 64px;
+	padding: 4px 2px;
+	font-size: var(--fs-s);
+	line-height: 1.3;
+	white-space: nowrap;
+	color: var(--text-2);
+}
+.act.leave {
+	color: var(--rec-text);
+}
+/* 聴衆の帯: 話したいは端の小さな操作 */
+.acts2 {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+.acts2 .sp {
+	flex: 1;
+}
+.acts2 .act {
+	min-width: 58px;
+}
+.act.hand {
+	min-width: 56px;
+}
+.minichip {
+	white-space: nowrap;
+	flex: none;
+	display: flex;
+	align-items: center;
+	height: 40px;
+	border: 1px solid var(--line-2);
+	border-radius: var(--r);
+	font-size: var(--fs-s);
+	margin: 0 4px;
+}
+.minichip span {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 10px;
+	color: var(--acc-2);
+}
+.minichip.full span {
+	color: var(--text-3);
+}
+/* お知らせ: 下に 1 行だけ出して数秒で消す */
+.toasts {
+	position: fixed;
+	left: 50%;
+	bottom: calc(140px + var(--safe-b));
+	transform: translateX(-50%);
+	z-index: 70;
+}
+.toast {
+	padding: 8px 14px;
+	border-radius: var(--r);
+	background: #1f1f1e;
+	color: #f1f0ee;
+	font-size: var(--fs-m);
+	white-space: nowrap;
+	transition: opacity 0.2s var(--ease);
+}
+.toast[data-starting-style],
+.toast[data-ending-style] {
+	opacity: 0;
+}
+
+/* シート（スマホは下から、PC は中央） */
+.scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	background: var(--scrim-ui);
+	animation: fade 0.2s;
+}
+@keyframes fade {
+	from {
+		opacity: 0;
+	}
+}
+.sheet {
+	position: fixed;
+	z-index: 51;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	max-height: 88dvh;
+	overflow: auto;
+	background: var(--bg-2);
+	border-top: 1px solid var(--line-2);
+	border-radius: 10px 10px 0 0;
+	padding: 16px 20px calc(16px + var(--safe-b));
+	animation: up 0.26s var(--ease);
+	overscroll-behavior: contain;
+}
+@keyframes up {
+	from {
+		transform: translateY(100%);
+	}
+}
+.sheet h2 {
+	font-size: var(--fs-l);
+	font-weight: 600;
+	margin-bottom: 12px;
+}
+.sheet .lead {
+	font-size: var(--fs-m);
+	color: var(--text-2);
+	margin: -4px 0 12px;
+}
+.row-btns {
+	display: flex;
+	gap: 8px;
+	justify-content: flex-end;
+	align-items: center;
+	margin-top: 8px;
+}
+.row-btns .bigbtn {
+	min-width: 0;
+	flex: 0 0 auto;
+}
+
+/* ---------- 自分・設定・ルームを開く ---------- */
 .form {
 	max-width: 640px;
 	margin: 0 auto;
@@ -451,6 +842,96 @@ svg {
 	align-items: center;
 	gap: 2px;
 	margin: -8px 0 12px -10px;
+}
+.field {
+	padding: 16px 0 18px;
+	border-top: 1px solid var(--line);
+}
+.field > .lbl {
+	font-size: var(--fs-s);
+	color: var(--text-3);
+	margin-bottom: 8px;
+	display: flex;
+	gap: 8px;
+}
+.tinput {
+	display: block;
+	width: 100%;
+	border: 1px solid var(--line-2);
+	border-radius: var(--r);
+	background: var(--bg);
+	padding: 8px 12px;
+	field-sizing: content;
+	font-size: var(--fs-l);
+	line-height: 1.5;
+	outline: none;
+	resize: none;
+}
+.tinput:focus {
+	border-color: var(--acc);
+}
+.tinput::placeholder {
+	color: var(--text-3);
+}
+.hint {
+	font-size: var(--fs-s);
+	color: var(--text-3);
+	margin-top: 4px;
+}
+.opt {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	width: 100%;
+	padding: 9px 0;
+	cursor: pointer;
+	text-align: left;
+	font-size: var(--fs-m);
+}
+.opt .dot {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	border: 1.5px solid var(--text-3);
+	display: grid;
+	place-items: center;
+}
+.opt.on .dot {
+	border-color: var(--acc);
+}
+.opt.on .dot::after {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--acc);
+}
+.opt:has(:focus-visible) .dot {
+	outline: 2px solid var(--acc);
+	outline-offset: 2px;
+}
+.opt .d {
+	font-size: var(--fs-s);
+	color: var(--text-3);
+	margin-left: auto;
+	white-space: nowrap;
+}
+.submit-bar {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30;
+	padding: 10px 16px calc(10px + var(--safe-b));
+	background: var(--bg-2);
+	border-top: 1px solid var(--line);
+	display: flex;
+	justify-content: center;
+}
+.submit-bar .bigbtn {
+	width: 100%;
+	max-width: 640px;
 }
 .seg {
 	display: inline-flex;
@@ -625,6 +1106,74 @@ svg {
 	}
 	.row:hover {
 		filter: brightness(0.97);
+	}
+	/* ルーム: M1 はコメントの列が無いので 1 列 */
+	.room {
+		height: 100dvh;
+		min-height: 0;
+	}
+	.room-main {
+		min-height: 0;
+	}
+	.rhead {
+		position: static;
+		padding: 12px 24px 12px 12px;
+	}
+	.rhead h1 {
+		font-size: var(--fs-xl);
+	}
+	.rbody {
+		overflow: auto;
+		padding: 20px 40px 24px;
+	}
+	.rbody .inner-col {
+		max-width: 680px;
+		margin: 0 auto;
+	}
+	.speakers {
+		gap: 12px;
+	}
+	.ctrl {
+		position: static;
+		padding: 12px 24px;
+	}
+	.ctrl .acts,
+	.ctrl .acts2 {
+		max-width: 680px;
+		margin: 0 auto;
+	}
+	.acts .bigbtn {
+		min-width: 220px;
+	}
+	.sheet {
+		left: 50%;
+		right: auto;
+		bottom: auto;
+		top: 50%;
+		width: 460px;
+		transform: translate(-50%, -50%);
+		border-radius: 10px;
+		border: 1px solid var(--line-2);
+		animation: fade 0.2s;
+		padding: 20px 24px;
+	}
+	.submit-bar {
+		position: static;
+		background: none;
+		border: 0;
+		padding: 20px 0 0;
+		justify-content: flex-end;
+	}
+	.submit-bar .bigbtn {
+		width: auto;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	* {
+		/* biome-ignore lint/complexity/noImportantStyles: 動きを減らす設定はすべての要素に効かせる */
+		animation-duration: 0.01ms !important;
+		/* biome-ignore lint/complexity/noImportantStyles: 同上 */
+		transition-duration: 0.01ms !important;
 	}
 }
 @media (hover: none) {

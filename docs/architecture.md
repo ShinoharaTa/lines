@@ -53,12 +53,13 @@
 ## Room DO の WebSocket メッセージ
 
 本人の DID は Cookie で決まるので、メッセージには載せない。`requests`、`mic.requested`、`mic.withdrawn` はホストにだけ送る。
+話している表示は受信音量から端末で判定する（#16）。メッセージには載せない。
 
 ```ts
 type Role = 'host' | 'speaker' | 'listener';
 type Speaker = { did: string; handle: string; displayName: string; avatarUrl: string | null;
   role: 'host' | 'speaker'; muted: boolean; sfu: { sessionId: string; trackName: string } | null };
-type MicRequest = { did: string; handle: string; requestedAt: number };
+type MicRequest = { did: string; handle: string; displayName: string; avatarUrl: string | null; requestedAt: number };
 
 type ClientMsg =
   | { t: 'mic.request'; agreedIpExposure: true }
