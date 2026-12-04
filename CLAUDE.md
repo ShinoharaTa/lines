@@ -12,7 +12,7 @@ packages/shared  web と worker で共有する型（@lines/shared）
 
 - pnpm ワークスペース。TypeScript は strict（`tsconfig.base.json` を各パッケージが継承）。
 - lint / format は Biome（`biome.json`。`docs/` は対象外）。
-- テストは vitest。worker は `@cloudflare/vitest-pool-workers` で workerd の中で動く。
+- テストは vitest。worker は `@cloudflare/vitest-plugin` で workerd の中で動く。
 - D1 / Durable Objects のバインディングは `apps/worker/wrangler.jsonc` にコメントで雛形だけある。
 
 ## コマンド（リポジトリ直下で）
@@ -38,7 +38,7 @@ pnpm build       # apps/web を apps/web/dist にビルド
 - `pnpm-workspace.yaml` の `minimumReleaseAge` で、公開から 2 週間経っていない版は入らない。
   ビルドスクリプトを許すパッケージは同じファイルの `allowBuilds`（esbuild / workerd）。
 - `wrangler dev` は `assets.directory`（`apps/web/dist`）が無いと起動しない。worker の `dev` スクリプトが先に `mkdir -p` している。
-- `compatibility_date` は vitest-pool-workers 同梱の workerd が対応する日付を超えるとテストが動かない。
+- `compatibility_date` は vitest-plugin 同梱の workerd が対応する日付を超えるとテストが動かない。
 - dev サーバは 127.0.0.1 にバインドする。止めるときは `ss -ltnp` で PID を見て `kill <pid>`
   （wrangler は node の親と workerd の子が残ることがある。`pkill -f` は使わない）。
 - Cloudflare へのデプロイ・ログインはまだしない。
