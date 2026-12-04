@@ -28,6 +28,8 @@ pnpm build       # apps/web を apps/web/dist にビルド
 ```
 
 - 最小のテストは、変えたパッケージの中で `pnpm test`（例: `cd apps/worker && pnpm test`）。
+- D1 のマイグレーションは `apps/worker/migrations/NNNN_*.sql`。ローカルへの適用は `cd apps/worker && pnpm exec wrangler d1 migrations apply lines --local`。
+  テストでは vitest の setupFiles（`test/apply-migrations.ts`）が毎回適用する。
 - ビルドを worker から配って確かめる: `pnpm build` のあと `cd apps/worker && pnpm exec wrangler dev --ip 127.0.0.1 --port 8787`。
 
 ## 環境の罠

@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 
-// wrangler.jsonc のバインディングに合わせて足していく（D1 / Durable Objects は後の issue）
-export type Env = Record<string, never>;
+// wrangler.jsonc のバインディングに合わせて足していく（Durable Objects は後の issue）
+export type Env = {
+	DB: D1Database;
+};
 
 export const app = new Hono<{ Bindings: Env }>();
 
