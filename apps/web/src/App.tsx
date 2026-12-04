@@ -2,6 +2,7 @@ import { Link, Redirect, Route, Switch } from "wouter";
 import { fetchViewer, type Viewer } from "./api";
 import { Create } from "./Create";
 import { Me, Settings } from "./Me";
+import { Notices } from "./notice";
 import { Room } from "./Room";
 import { Rooms } from "./Rooms";
 import { type Tab, Tabbar, Topbar, useLoaded } from "./shell";
@@ -36,6 +37,12 @@ function Pending({
 	);
 }
 
+// ログインのあとに戻る先を next に持たせる（ログインは #6）
+function toLogin() {
+	const next = window.location.pathname + window.location.search;
+	return `/login?next=${encodeURIComponent(next)}`;
+}
+
 export function App() {
 	const [theme, setTheme] = useAppTheme();
 	// undefined は読み込み中、null は未ログイン
@@ -43,35 +50,45 @@ export function App() {
 	if (viewer === undefined) return null;
 
 	return (
-		<Switch>
-			<Route path="/">
-				<Rooms viewer={viewer} following={false} />
-			</Route>
-			<Route path="/rooms/:id">
-				{(params) => <Room key={params.id} id={params.id} viewer={viewer} />}
-			</Route>
-			<Route path="/login">
-				<Pending viewer={viewer} on="rooms" title="Bluesky でログイン" />
-			</Route>
-			{/* ここから下はログインしている人だけ */}
-			{viewer && (
-				<>
-					<Route path="/following">
-						<Rooms viewer={viewer} following />
-					</Route>
-					<Route path="/me">
-						<Me viewer={viewer} />
-					</Route>
-					<Route path="/settings">
-						<Settings viewer={viewer} theme={theme} onTheme={setTheme} />
-					</Route>
-					<Route path="/create">
-						<Create viewer={viewer} />
-					</Route>
-				</>
-			)}
-			{/* 未ログインで開けない画面と、無い URL は一覧へ */}
-			<Redirect to="/" />
-		</Switch>
+		<>
+			<Switch>
+				<Route path="/">
+					<Rooms viewer={viewer} following={false} />
+				</Route>
+				<Route path="/rooms/:id">
+					{/* M1 はルームに入るのにログインが要る */}
+					{(params) =>
+						viewer ? (
+							<Room key={params.id} id={params.id} />
+						) : (
+							<Redirect to={toLogin()} replace />
+						)
+					}
+				</Route>
+				<Route path="/login">
+					<Pending viewer={viewer} on="rooms" title="Bluesky でログイン" />
+				</Route>
+				{/* ここから下はログインしている人だけ */}
+				{viewer && (
+					<>
+						<Route path="/following">
+							<Rooms viewer={viewer} following />
+						</Route>
+						<Route path="/me">
+							<Me viewer={viewer} />
+						</Route>
+						<Route path="/settings">
+							<Settings viewer={viewer} theme={theme} onTheme={setTheme} />
+						</Route>
+						<Route path="/create">
+							<Create viewer={viewer} />
+						</Route>
+					</>
+				)}
+				{/* 未ログインで開けない画面と、無い URL は一覧へ */}
+				<Redirect to="/" />
+			</Switch>
+			<Notices />
+		</>
 	);
 }

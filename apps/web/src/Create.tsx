@@ -57,6 +57,7 @@ export function Create({ viewer }: { viewer: Viewer }) {
 							id="room-title"
 							className="tinput"
 							rows={1}
+							placeholder="タイトル"
 							maxLength={TITLE_MAX}
 							value={title}
 							// タイトルは 1 行にする

@@ -171,6 +171,8 @@ function requestsOf(list: [string, number][]): MicRequest[] {
 	return list.map(([n, ago]) => ({
 		did: `did:plc:example-${n}`,
 		handle: `${n}.example`,
+		displayName: n,
+		avatarUrl: null,
 		requestedAt: now - ago,
 	}));
 }
@@ -247,7 +249,15 @@ export function exampleConnectRoom(
 					return;
 				}
 				requests = requests.filter((r) => r !== req);
-				const s = speaker(shortName(req.handle), "speaker", false);
+				const s: Speaker = {
+					did: req.did,
+					handle: req.handle,
+					displayName: req.displayName,
+					avatarUrl: req.avatarUrl,
+					role: "speaker",
+					muted: false,
+					sfu: null,
+				};
 				speakers = [...speakers, s];
 				emit({ t: "mic.withdrawn", did: req.did });
 				emit({ t: "speaker.joined", speaker: s });

@@ -7,8 +7,9 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { Link, Redirect, useLocation } from "wouter";
-import type { Viewer, Visibility } from "./api";
+import { Link, useLocation } from "wouter";
+import type { Visibility } from "./api";
+import { notify } from "./notice";
 import { elapsed, fmt, VISIBILITY_LABEL } from "./Rooms";
 import { type RoomState, useRoom } from "./roomStore";
 import { Avatar, Icon } from "./shell";
@@ -92,13 +93,15 @@ function RequestRow({
 		<div className="rq">
 			<Avatar name={req.handle} size={32} />
 			<div className="b">
-				<div className="n trunc">{req.handle}</div>
-				<div className="h trunc">{ago(req.requestedAt, now)}</div>
+				<div className="n trunc">{req.displayName}</div>
+				<div className="h trunc">
+					@{req.handle}・{ago(req.requestedAt, now)}
+				</div>
 			</div>
 			<button
 				type="button"
 				className="btn plain sm"
-				aria-label={`${req.handle} の申請を却下`}
+				aria-label={`${req.displayName} の申請を却下`}
 				onClick={onReject}
 			>
 				却下
@@ -106,7 +109,7 @@ function RequestRow({
 			<button
 				type="button"
 				className="btn pri sm"
-				aria-label={`${req.handle} の申請を承認`}
+				aria-label={`${req.displayName} の申請を承認`}
 				disabled={full}
 				onClick={onApprove}
 			>
@@ -245,19 +248,27 @@ function EndButton({
 }
 
 // ルーム。聴衆・話し手・ホストで下の操作が変わる。M1 はリアクションとコメントを出さない
-export function Room({ id, viewer }: { id: string; viewer: Viewer | null }) {
+// ログインしている人だけが開ける（App.tsx でログインへ送る）
+export function Room({ id }: { id: string }) {
 	const { store, send, missing } = useRoom(id);
 	const [, navigate] = useLocation();
 	// 聴衆の消音は自分の聞こえだけ（音声は別の issue）
 	const [hearingOff, setHearingOff] = useState(false);
 
+	// 終わったルームと無いルームは、一覧に戻してお知らせを出す
+	const gone = store.ended
+		? "ルームは終了しました"
+		: missing
+			? "ルームが見つかりません"
+			: null;
 	useEffect(() => {
-		if (store.ended) navigate("/");
-	}, [store.ended, navigate]);
+		if (!gone) return;
+		notify(gone);
+		navigate("/", { replace: true });
+	}, [gone, navigate]);
 
-	if (missing) return <Redirect to="/" />;
 	const s = store.state;
-	if (!s) return null;
+	if (gone || !s) return null;
 
 	const now = Math.floor(Date.now() / 1000);
 	const role = s.you.role;
@@ -266,7 +277,7 @@ export function Room({ id, viewer }: { id: string; viewer: Viewer | null }) {
 
 	let acts: ReactNode;
 	if (role === "listener") {
-		const hand = !viewer ? null : full ? (
+		const hand = full ? (
 			<div className="minichip full">
 				<span>
 					<Icon name="hand" small />
@@ -282,17 +293,7 @@ export function Room({ id, viewer }: { id: string; viewer: Viewer | null }) {
 		);
 		acts = (
 			<div className="acts2">
-				{viewer ? (
-					<span className="sp" />
-				) : (
-					<div className="anon-line">
-						<span>
-							ログインなしで聴いています
-							<br />
-							<Link href="/login">Bluesky でログイン</Link>
-						</span>
-					</div>
-				)}
+				<span className="sp" />
 				{hand}
 				<button
 					type="button"

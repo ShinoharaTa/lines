@@ -734,25 +734,6 @@ svg {
 .act.hand {
 	min-width: 56px;
 }
-.anon-line {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-height: 40px;
-	font-size: var(--fs-s);
-	color: var(--text-2);
-}
-.acts2 .anon-line {
-	flex: 1;
-	margin: 0;
-	padding-left: 4px;
-	line-height: 1.5;
-}
-.anon-line span {
-	flex: 1;
-	min-width: 0;
-}
-
 .minichip {
 	white-space: nowrap;
 	flex: none;
@@ -774,6 +755,28 @@ svg {
 .minichip.full span {
 	color: var(--text-3);
 }
+/* お知らせ: 下に 1 行だけ出して数秒で消す */
+.toasts {
+	position: fixed;
+	left: 50%;
+	bottom: calc(140px + var(--safe-b));
+	transform: translateX(-50%);
+	z-index: 70;
+}
+.toast {
+	padding: 8px 14px;
+	border-radius: var(--r);
+	background: #1f1f1e;
+	color: #f1f0ee;
+	font-size: var(--fs-m);
+	white-space: nowrap;
+	transition: opacity 0.2s var(--ease);
+}
+.toast[data-starting-style],
+.toast[data-ending-style] {
+	opacity: 0;
+}
+
 /* シート（スマホは下から、PC は中央） */
 .scrim {
 	position: fixed;
@@ -852,19 +855,23 @@ svg {
 	gap: 8px;
 }
 .tinput {
+	display: block;
 	width: 100%;
-	border: 0;
-	background: transparent;
-	padding: 0;
+	border: 1px solid var(--line-2);
+	border-radius: var(--r);
+	background: var(--bg);
+	padding: 8px 12px;
 	field-sizing: content;
 	font-size: var(--fs-l);
 	line-height: 1.5;
 	outline: none;
 	resize: none;
-	border-radius: 0;
 }
 .tinput:focus {
-	box-shadow: 0 1px 0 var(--acc);
+	border-color: var(--acc);
+}
+.tinput::placeholder {
+	color: var(--text-3);
 }
 .hint {
 	font-size: var(--fs-s);

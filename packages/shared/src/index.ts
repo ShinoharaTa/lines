@@ -13,7 +13,13 @@ export type Speaker = {
 	sfu: { sessionId: string; trackName: string } | null;
 };
 
-export type MicRequest = { did: string; handle: string; requestedAt: number };
+export type MicRequest = {
+	did: string;
+	handle: string;
+	displayName: string;
+	avatarUrl: string | null;
+	requestedAt: number;
+};
 
 export type ClientMsg =
 	| { t: "mic.request"; agreedIpExposure: true }

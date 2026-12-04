@@ -23,7 +23,15 @@ const stateMsg: ServerMsg = {
 	},
 	you: { did: "did:plc:me", role: "listener" },
 	speakers: [spk("host", "host"), spk("mika")],
-	requests: [{ did: "did:plc:hana", handle: "hana.example", requestedAt: 90 }],
+	requests: [
+		{
+			did: "did:plc:hana",
+			handle: "hana.example",
+			displayName: "hana",
+			avatarUrl: null,
+			requestedAt: 90,
+		},
+	],
 	listenerCount: 10,
 };
 
@@ -70,7 +78,13 @@ test("同じ人の speaker.joined は重ねない", () => {
 });
 
 test("マイク申請の追加と取り下げ", () => {
-	const req = { did: "did:plc:tomo", handle: "tomo.example", requestedAt: 95 };
+	const req = {
+		did: "did:plc:tomo",
+		handle: "tomo.example",
+		displayName: "tomo",
+		avatarUrl: null,
+		requestedAt: 95,
+	};
 	const added = run(stateMsg, { t: "mic.requested", request: req }).state;
 	expect(added?.requests.map((r) => r.handle)).toEqual([
 		"hana.example",

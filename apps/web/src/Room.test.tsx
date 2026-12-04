@@ -64,16 +64,16 @@ test("ホスト: 申請を承認すると話し手に加わり、却下すると
 	expect(screen.getByText("4/6")).toBeTruthy();
 
 	await act(async () => {
-		fireEvent.click(button("hana.example の申請を承認"));
+		fireEvent.click(button("hana の申請を承認"));
 		await new Promise((r) => setTimeout(r, 0));
 	});
 	expect(screen.getByText("5/6")).toBeTruthy();
 	expect(
-		screen.queryByRole("button", { name: "hana.example の申請を承認" }),
+		screen.queryByRole("button", { name: "hana の申請を承認" }),
 	).toBeNull();
 
 	await act(async () => {
-		fireEvent.click(button("tomo.example の申請を却下"));
+		fireEvent.click(button("tomo の申請を却下"));
 		await new Promise((r) => setTimeout(r, 0));
 	});
 	expect(screen.getByText("申請はありません")).toBeTruthy();
@@ -104,9 +104,9 @@ test("ホスト: 満席なら承認できない", async () => {
 			"満席のため承認できません。話し手を聴衆に戻すと承認できます。",
 		),
 	).toBeTruthy();
-	expect(
-		(button("hana.example の申請を承認") as HTMLButtonElement).disabled,
-	).toBe(true);
+	expect((button("hana の申請を承認") as HTMLButtonElement).disabled).toBe(
+		true,
+	);
 });
 
 test("ルームを開く: 公開範囲を選んで開くと、ホストとしてルームに入る", async () => {
@@ -135,9 +135,34 @@ test("ルームを開く: 公開範囲を選んで開くと、ホストとして
 	expect(button("マイク オン")).toBeTruthy();
 });
 
-test("無いルームは一覧へ戻す", async () => {
+test("無いルームは一覧へ戻し、お知らせを出す", async () => {
 	await renderAt("/rooms/nope");
 	expect(
 		await screen.findByRole("heading", { name: "開催中のルーム" }),
 	).toBeTruthy();
+	expect(await screen.findByText("ルームが見つかりません")).toBeTruthy();
+});
+
+test("ホストが終了すると一覧に戻り、お知らせを出す", async () => {
+	await renderAt("/rooms/r0");
+	await act(async () => {
+		fireEvent.click(await screen.findByRole("button", { name: "終了" }));
+	});
+	await act(async () => {
+		fireEvent.click(await screen.findByRole("button", { name: "終了する" }));
+		await new Promise((r) => setTimeout(r, 0));
+	});
+	expect(
+		await screen.findByRole("heading", { name: "開催中のルーム" }),
+	).toBeTruthy();
+	expect(await screen.findByText("ルームは終了しました")).toBeTruthy();
+	expect(screen.queryByText("深夜の個人開発もくもく会")).toBeNull();
+});
+
+test("未ログインでルームを開くと、元の URL を持ってログインへ送る", async () => {
+	await renderAt("/rooms/r1?anon");
+	expect(window.location.pathname).toBe("/login");
+	expect(new URLSearchParams(window.location.search).get("next")).toBe(
+		"/rooms/r1?anon",
+	);
 });
