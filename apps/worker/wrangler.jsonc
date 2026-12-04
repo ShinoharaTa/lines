@@ -2,8 +2,8 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "lines",
 	"main": "src/index.ts",
-	// vitest-pool-workers 0.23.0 同梱の workerd（2026-08-15）が対応する日付より新しくしない
-	"compatibility_date": "2026-08-15",
+	// vitest-plugin 1.8.5 同梱の workerd（2026-11-18）が対応する日付より新しくしない
+	"compatibility_date": "2026-11-18",
 	// apps/web のビルドを同じ Worker から配る。/api/* などアセットに無いパスは Worker に回る
 	"assets": {
 		"directory": "../web/dist"
