@@ -10,11 +10,17 @@
 		"directory": "../web/dist",
 		"not_found_handling": "single-page-application",
 		"run_worker_first": ["/api/*", "/client-metadata.json", "/.well-known/*"]
-	}
-	// D1 と Durable Objects は後の issue で使う。雛形だけ置く
-	// "d1_databases": [
-	//   { "binding": "DB", "database_name": "lines", "database_id": "<D1 の ID>" }
-	// ],
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "lines",
+			// ローカル用の仮値。本番デプロイ前に `wrangler d1 create lines` の ID に置き換える
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	]
+	// Durable Objects は後の issue で使う。雛形だけ置く
 	// "durable_objects": {
 	//   "bindings": [{ "name": "ROOM", "class_name": "Room" }]
 	// },
