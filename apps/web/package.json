@@ -10,6 +10,7 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
+		"@base-ui/react": "1.9.0",
 		"@lines/shared": "workspace:*",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",

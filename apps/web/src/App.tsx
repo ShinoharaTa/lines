@@ -1,11 +1,13 @@
 import { Link, Redirect, Route, Switch } from "wouter";
 import { fetchViewer, type Viewer } from "./api";
+import { Create } from "./Create";
 import { Me, Settings } from "./Me";
+import { Room } from "./Room";
 import { Rooms } from "./Rooms";
 import { type Tab, Tabbar, Topbar, useLoaded } from "./shell";
 import { useAppTheme } from "./theme";
 
-// まだ作っていない画面（ルーム・ルームを開く: #12、ログイン: #6）
+// まだ作っていない画面（ログイン: #6）
 function Pending({
 	viewer,
 	on,
@@ -46,7 +48,7 @@ export function App() {
 				<Rooms viewer={viewer} following={false} />
 			</Route>
 			<Route path="/rooms/:id">
-				<Pending viewer={viewer} on="rooms" title="ルーム" />
+				{(params) => <Room key={params.id} id={params.id} viewer={viewer} />}
 			</Route>
 			<Route path="/login">
 				<Pending viewer={viewer} on="rooms" title="Bluesky でログイン" />
@@ -64,7 +66,7 @@ export function App() {
 						<Settings viewer={viewer} theme={theme} onTheme={setTheme} />
 					</Route>
 					<Route path="/create">
-						<Pending viewer={viewer} on="me" title="ルームを開く" />
+						<Create viewer={viewer} />
 					</Route>
 				</>
 			)}

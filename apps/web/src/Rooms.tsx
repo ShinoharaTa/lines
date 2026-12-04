@@ -8,17 +8,17 @@ import {
 } from "./api";
 import { Avatar, Icon, Tabbar, Topbar, useLoaded } from "./shell";
 
-const VISIBILITY_LABEL: Record<Visibility, string> = {
+export const VISIBILITY_LABEL: Record<Visibility, string> = {
 	public: "全体公開",
 	followers: "フォロワーのみ",
 	mutuals: "相互フォローのみ",
 	link: "リンクを知る人のみ",
 };
 
-const fmt = (n: number) => n.toLocaleString();
+export const fmt = (n: number) => n.toLocaleString();
 
 // 経過時間を h:mm で出す
-function elapsed(startedAt: number, now: number) {
+export function elapsed(startedAt: number, now: number) {
 	const min = Math.max(0, Math.floor((now - startedAt) / 60));
 	return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
 }
