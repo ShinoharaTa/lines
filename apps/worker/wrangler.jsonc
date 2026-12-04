@@ -1,0 +1,19 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "lines",
+	"main": "src/index.ts",
+	// vitest-pool-workers 0.23.0 同梱の workerd（2026-08-15）が対応する日付より新しくしない
+	"compatibility_date": "2026-08-15",
+	// apps/web のビルドを同じ Worker から配る。/api/* などアセットに無いパスは Worker に回る
+	"assets": {
+		"directory": "../web/dist"
+	}
+	// D1 と Durable Objects は後の issue で使う。雛形だけ置く
+	// "d1_databases": [
+	//   { "binding": "DB", "database_name": "lines", "database_id": "<D1 の ID>" }
+	// ],
+	// "durable_objects": {
+	//   "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+	// },
+	// "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

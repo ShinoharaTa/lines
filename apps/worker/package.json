@@ -1,0 +1,21 @@
+{
+	"name": "@lines/worker",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "mkdir -p ../web/dist && wrangler dev --ip 127.0.0.1 --port 8787",
+		"typecheck": "tsc -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@lines/shared": "workspace:*",
+		"hono": "4.13.19"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-pool-workers": "0.23.0",
+		"@cloudflare/workers-types": "5.20261119.1",
+		"typescript": "7.0.2",
+		"vitest": "4.1.12",
+		"wrangler": "4.165.0"
+	}
+}

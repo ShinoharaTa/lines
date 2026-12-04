@@ -1,1 +1,9 @@
 .claude/worktrees/
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+*.log
+.env
+.env.*
+!.env.example
