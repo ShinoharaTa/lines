@@ -4,9 +4,12 @@
 	"main": "src/index.ts",
 	// vitest-plugin 1.8.5 同梱の workerd（2026-11-18）が対応する日付より新しくしない
 	"compatibility_date": "2026-11-18",
-	// apps/web のビルドを同じ Worker から配る。/api/* などアセットに無いパスは Worker に回る
+	// apps/web のビルドを同じ Worker から配る。アセットに無いパスは index.html を返す（SPA の深いリンク）
+	// 下の run_worker_first に当たるパスは、アセットより先に Worker が受ける
 	"assets": {
-		"directory": "../web/dist"
+		"directory": "../web/dist",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*", "/client-metadata.json", "/.well-known/*"]
 	}
 	// D1 と Durable Objects は後の issue で使う。雛形だけ置く
 	// "d1_databases": [

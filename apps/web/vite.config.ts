@@ -7,9 +7,9 @@ export default defineConfig({
 		host: "127.0.0.1",
 		port: 5173,
 		strictPort: true,
-		// API は worker（wrangler dev）へ流す
+		// API と WebSocket は worker（wrangler dev）へ流す
 		proxy: {
-			"/api": "http://127.0.0.1:8787",
+			"/api": { target: "http://127.0.0.1:8787", ws: true },
 		},
 	},
 	preview: {
