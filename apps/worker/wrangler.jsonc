@@ -11,6 +11,10 @@
 		"not_found_handling": "single-page-application",
 		"run_worker_first": ["/api/*", "/client-metadata.json", "/.well-known/*"]
 	},
+	// 本番のホスト名（ポートなし）。client_id と did:web:<host> に使う。デプロイ前に本番の値へ差し替える
+	"vars": {
+		"LINES_HOST": "lines.example.com"
+	},
 	"d1_databases": [
 		{
 			"binding": "DB",
