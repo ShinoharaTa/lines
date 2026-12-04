@@ -65,6 +65,60 @@ describe("主キー", () => {
 	});
 });
 
+describe("rel_cache の CHECK 制約", () => {
+	function insertRel(
+		viewer: string,
+		viewerFollows: number,
+		hostFollows: number,
+	) {
+		return env.DB.prepare(
+			"INSERT INTO rel_cache (viewer_did, host_did, viewer_follows, host_follows, checked_at) VALUES (?, 'did:plc:host', ?, ?, 0)",
+		)
+			.bind(viewer, viewerFollows, hostFollows)
+			.run();
+	}
+
+	test("viewer_follows / host_follows は 0 と 1 が入る", async () => {
+		await insertRel("did:plc:r00", 0, 0);
+		await insertRel("did:plc:r11", 1, 1);
+	});
+
+	test.each([
+		["viewer_follows", 2, 0],
+		["host_follows", 0, 2],
+	])("%s に 0/1 以外は入らない", async (_col, viewerFollows, hostFollows) => {
+		await expect(
+			insertRel(
+				`did:plc:bad-${viewerFollows}-${hostFollows}`,
+				viewerFollows,
+				hostFollows,
+			),
+		).rejects.toThrow(/CHECK constraint failed/);
+	});
+});
+
+describe("STRICT テーブル", () => {
+	test.each(["users", "sessions", "auth_jti", "rooms", "rel_cache"])(
+		"%s は STRICT",
+		async (table) => {
+			const row = await env.DB.prepare(
+				"SELECT strict FROM pragma_table_list WHERE name = ?",
+			)
+				.bind(table)
+				.first<{ strict: number }>();
+			expect(row?.strict).toBe(1);
+		},
+	);
+
+	test("INTEGER の列に文字列は入らない", async () => {
+		await expect(
+			env.DB.prepare(
+				"INSERT INTO auth_jti (jti, exp) VALUES ('strict-check', 'not-a-number')",
+			).run(),
+		).rejects.toThrow(/cannot store TEXT value in INTEGER column/);
+	});
+});
+
 describe("索引", () => {
 	test.each([
 		["users", {}],

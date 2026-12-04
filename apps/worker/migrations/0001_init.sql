@@ -6,7 +6,7 @@ CREATE TABLE users (
 	display_name TEXT,
 	avatar_url TEXT,
 	updated_at INTEGER NOT NULL
-);
+) STRICT;
 
 -- id はセッショントークンのハッシュ（トークンそのものは保存しない）
 CREATE TABLE sessions (
@@ -14,14 +14,14 @@ CREATE TABLE sessions (
 	did TEXT NOT NULL,
 	created_at INTEGER NOT NULL,
 	expires_at INTEGER NOT NULL
-);
+) STRICT;
 CREATE INDEX idx_sessions_did ON sessions (did);
 CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
 
 CREATE TABLE auth_jti (
 	jti TEXT PRIMARY KEY,
 	exp INTEGER NOT NULL
-);
+) STRICT;
 CREATE INDEX idx_auth_jti_exp ON auth_jti (exp);
 
 -- speaker_dids は DID の JSON 配列
@@ -36,7 +36,7 @@ CREATE TABLE rooms (
 	listener_count INTEGER NOT NULL DEFAULT 0,
 	speaker_dids TEXT NOT NULL,
 	updated_at INTEGER NOT NULL
-);
+) STRICT;
 CREATE INDEX idx_rooms_status_visibility_started_at ON rooms (status, visibility, started_at DESC);
 CREATE INDEX idx_rooms_host_did_status ON rooms (host_did, status);
 
@@ -44,8 +44,8 @@ CREATE INDEX idx_rooms_host_did_status ON rooms (host_did, status);
 CREATE TABLE rel_cache (
 	viewer_did TEXT NOT NULL,
 	host_did TEXT NOT NULL,
-	viewer_follows INTEGER NOT NULL,
-	host_follows INTEGER NOT NULL,
+	viewer_follows INTEGER NOT NULL CHECK (viewer_follows IN (0, 1)),
+	host_follows INTEGER NOT NULL CHECK (host_follows IN (0, 1)),
 	checked_at INTEGER NOT NULL,
 	PRIMARY KEY (viewer_did, host_did)
-);
+) STRICT;

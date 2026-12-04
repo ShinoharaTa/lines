@@ -13,7 +13,7 @@ packages/shared  web と worker で共有する型（@lines/shared）
 - pnpm ワークスペース。TypeScript は strict（`tsconfig.base.json` を各パッケージが継承）。
 - lint / format は Biome（`biome.json`。`docs/` は対象外）。
 - テストは vitest。worker は `@cloudflare/vitest-plugin` で workerd の中で動く。
-- D1 / Durable Objects のバインディングは `apps/worker/wrangler.jsonc` にコメントで雛形だけある。
+- `apps/worker/wrangler.jsonc` の D1 は有効（バインディング `DB`）。Durable Objects は雛形のみ（コメント）。
 
 ## コマンド（リポジトリ直下で）
 
