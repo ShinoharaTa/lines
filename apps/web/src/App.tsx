@@ -1,4 +1,75 @@
-// 画面の実装は後の issue。いまは土台の確認用
+import { Link, Redirect, Route, Switch } from "wouter";
+import { fetchViewer, type Viewer } from "./api";
+import { Me, Settings } from "./Me";
+import { Rooms } from "./Rooms";
+import { type Tab, Tabbar, Topbar, useLoaded } from "./shell";
+import { useAppTheme } from "./theme";
+
+// まだ作っていない画面（ルーム・ルームを開く: #12、ログイン: #6）
+function Pending({
+	viewer,
+	on,
+	title,
+}: {
+	viewer: Viewer | null;
+	on: Tab;
+	title: string;
+}) {
+	return (
+		<>
+			<Topbar on={on} viewer={viewer} />
+			<main className="page">
+				<div className="form">
+					<h1 className="h1">{title}</h1>
+					<div className="empty-state pending-page">
+						<p>この画面は準備中です。</p>
+						<Link className="btn tight" href="/">
+							開催中のルームを見る
+						</Link>
+					</div>
+				</div>
+			</main>
+			<Tabbar on={on} viewer={viewer} />
+		</>
+	);
+}
+
 export function App() {
-	return <h1>LINES</h1>;
+	const [theme, setTheme] = useAppTheme();
+	// undefined は読み込み中、null は未ログイン
+	const viewer = useLoaded(fetchViewer);
+	if (viewer === undefined) return null;
+
+	return (
+		<Switch>
+			<Route path="/">
+				<Rooms viewer={viewer} following={false} />
+			</Route>
+			<Route path="/rooms/:id">
+				<Pending viewer={viewer} on="rooms" title="ルーム" />
+			</Route>
+			<Route path="/login">
+				<Pending viewer={viewer} on="rooms" title="Bluesky でログイン" />
+			</Route>
+			{/* ここから下はログインしている人だけ */}
+			{viewer && (
+				<>
+					<Route path="/following">
+						<Rooms viewer={viewer} following />
+					</Route>
+					<Route path="/me">
+						<Me viewer={viewer} />
+					</Route>
+					<Route path="/settings">
+						<Settings viewer={viewer} theme={theme} onTheme={setTheme} />
+					</Route>
+					<Route path="/create">
+						<Pending viewer={viewer} on="me" title="ルームを開く" />
+					</Route>
+				</>
+			)}
+			{/* 未ログインで開けない画面と、無い URL は一覧へ */}
+			<Redirect to="/" />
+		</Switch>
+	);
 }
