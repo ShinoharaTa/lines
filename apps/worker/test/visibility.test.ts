@@ -3,10 +3,13 @@ import { describe, expect, test } from "vitest";
 import {
 	APPVIEW_ORIGIN,
 	APPVIEW_TIMEOUT_MS,
+	AppViewError,
 	canEnter,
 	canEnterMany,
 	type Decision,
 	GET_RELATIONSHIPS_MAX_OTHERS,
+	getRelationships,
+	REL_CACHE_DENY_TTL_SECONDS,
 	REL_CACHE_TTL_SECONDS,
 	type Visibility,
 } from "../src/visibility";
@@ -42,10 +45,13 @@ function fakeAppView(follows: Set<string>) {
 	return { fetchFn, calls };
 }
 
+// 打ち切りのテストを実時間で待たないよう短くする（workerd では fake timers が AbortSignal.timeout に効かない）
+const TEST_TIMEOUT_MS = 50;
 const deps = (fetchFn: typeof fetch, now = NOW) => ({
 	db: env.DB,
 	fetch: fetchFn,
 	now: () => now,
+	timeoutMs: TEST_TIMEOUT_MS,
 });
 
 type Rel = "none" | "follower" | "followed" | "mutual";
@@ -126,7 +132,7 @@ describe("canEnter: rel_cache", () => {
 			.first();
 	}
 
-	test("引いた結果を 0/1 で保存し、10 分以内は AppView を引かない", async () => {
+	test("引いた結果を 0/1 で保存し、入室者がホストをフォローしていれば 10 分以内は AppView を引かない", async () => {
 		const host = did("host");
 		const viewer = did("viewer");
 		const { fetchFn, calls } = fakeAppView(
@@ -148,6 +154,44 @@ describe("canEnter: rel_cache", () => {
 		const later = NOW + REL_CACHE_TTL_SECONDS - 1;
 		expect(await canEnter(room, deps(fetchFn, later))).toEqual(OK);
 		expect(calls).toHaveLength(1);
+	});
+
+	test.each(["none", "followed"] as Rel[])(
+		`入室者がフォローしていない結果（%s）は ${REL_CACHE_DENY_TTL_SECONDS} 秒で引き直す`,
+		async (rel) => {
+			const host = did("host");
+			const viewer = did("viewer");
+			const { fetchFn, calls } = fakeAppView(followsFor(rel, host, viewer));
+			const room = {
+				visibility: "followers" as const,
+				hostDid: host,
+				viewerDid: viewer,
+			};
+
+			await canEnter(room, deps(fetchFn));
+			await canEnter(room, deps(fetchFn, NOW + REL_CACHE_DENY_TTL_SECONDS - 1));
+			expect(calls).toHaveLength(1);
+			await canEnter(room, deps(fetchFn, NOW + REL_CACHE_DENY_TTL_SECONDS));
+			expect(calls).toHaveLength(2);
+		},
+	);
+
+	test("フォローしてから入り直すと、60 秒後には入れる", async () => {
+		const host = did("host");
+		const viewer = did("viewer");
+		const follows = new Set<string>();
+		const { fetchFn } = fakeAppView(follows);
+		const room = {
+			visibility: "followers" as const,
+			hostDid: host,
+			viewerDid: viewer,
+		};
+
+		expect(await canEnter(room, deps(fetchFn))).toEqual(deny("not_follower"));
+		follows.add(`${viewer}>${host}`);
+		expect(
+			await canEnter(room, deps(fetchFn, NOW + REL_CACHE_DENY_TTL_SECONDS)),
+		).toEqual(OK);
 	});
 
 	test("10 分を過ぎたら引き直し、新しい関係で判定して上書きする", async () => {
@@ -217,6 +261,15 @@ describe("canEnter: AppView の失敗は拒否", () => {
 			"http_status",
 		],
 		[
+			"429",
+			(async () =>
+				new Response("slow down", {
+					status: 429,
+					headers: { "Retry-After": "30" },
+				})) as typeof fetch,
+			"rate_limited",
+		],
+		[
 			"400 (ActorNotFound)",
 			(async () =>
 				Response.json(
@@ -265,35 +318,48 @@ describe("canEnter: AppView の失敗は拒否", () => {
 		expect(row).toBeNull();
 	});
 
-	test(
-		`AppView が応答しなければ ${APPVIEW_TIMEOUT_MS}ms で打ち切り、network として拒否する`,
-		async () => {
-			let signal: AbortSignal | null | undefined;
-			// 応答を返さず、signal が切れたら fetch と同じく投げる
-			const fetchFn = ((_input: RequestInfo | URL, init?: RequestInit) => {
-				signal = init?.signal;
-				return new Promise<Response>((_resolve, reject) => {
-					signal?.addEventListener("abort", () => reject(signal?.reason));
-				});
-			}) as typeof fetch;
-			const started = Date.now();
-			expect(
-				await canEnter(
-					{
-						visibility: "followers",
-						hostDid: did("host"),
-						viewerDid: did("viewer"),
-					},
-					deps(fetchFn),
-				),
-			).toEqual({ ok: false, reason: "appview_failed", failure: "network" });
-			expect(signal?.aborted).toBe(true);
-			expect(Date.now() - started).toBeGreaterThanOrEqual(
-				APPVIEW_TIMEOUT_MS - 100,
-			);
-		},
-		APPVIEW_TIMEOUT_MS + 5000,
-	);
+	test("既定の打ち切りは 5000ms", () => {
+		expect(APPVIEW_TIMEOUT_MS).toBe(5000);
+	});
+
+	test("429 は rate_limited として、Retry-After を記録する", async () => {
+		const fetchFn = (async () =>
+			new Response("slow down", {
+				status: 429,
+				headers: { "Retry-After": "30" },
+			})) as typeof fetch;
+		const err = await getRelationships(
+			"did:plc:a",
+			["did:plc:b"],
+			fetchFn,
+		).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(AppViewError);
+		expect(err).toMatchObject({ failure: "rate_limited", retryAfter: "30" });
+	});
+
+	test(`AppView が応答しなければ deps.timeoutMs（既定 ${APPVIEW_TIMEOUT_MS}ms）で打ち切り、network として拒否する`, async () => {
+		let signal: AbortSignal | null | undefined;
+		// 応答を返さず、signal が切れたら fetch と同じく投げる
+		const fetchFn = ((_input: RequestInfo | URL, init?: RequestInit) => {
+			signal = init?.signal;
+			return new Promise<Response>((_resolve, reject) => {
+				signal?.addEventListener("abort", () => reject(signal?.reason));
+			});
+		}) as typeof fetch;
+		const started = Date.now();
+		expect(
+			await canEnter(
+				{
+					visibility: "followers",
+					hostDid: did("host"),
+					viewerDid: did("viewer"),
+				},
+				deps(fetchFn),
+			),
+		).toEqual({ ok: false, reason: "appview_failed", failure: "network" });
+		expect(signal?.aborted).toBe(true);
+		expect(Date.now() - started).toBeGreaterThanOrEqual(TEST_TIMEOUT_MS - 10);
+	});
 
 	test("public / link は AppView が落ちていても入れる", async () => {
 		const fetchFn = (async () => {
@@ -406,7 +472,8 @@ describe("canEnterMany", () => {
 		const insert = env.DB.prepare(
 			"INSERT INTO rel_cache (viewer_did, host_did, viewer_follows, host_follows, checked_at) VALUES (?, ?, 1, 0, ?)",
 		);
-		await insert.bind(viewer, fresh, NOW - 60).run();
+		// 1/0（入室者がフォローしている）なので期限は REL_CACHE_TTL_SECONDS
+		await insert.bind(viewer, fresh, NOW - REL_CACHE_TTL_SECONDS + 1).run();
 		await insert.bind(viewer, stale, NOW - REL_CACHE_TTL_SECONDS).run();
 
 		const { fetchFn, calls } = fakeAppView(follows);
@@ -428,7 +495,7 @@ describe("canEnterMany", () => {
 			.all();
 		expect(results).toEqual(
 			expect.arrayContaining([
-				{ host_did: fresh, checked_at: NOW - 60 },
+				{ host_did: fresh, checked_at: NOW - REL_CACHE_TTL_SECONDS + 1 },
 				{ host_did: stale, checked_at: NOW },
 				{ host_did: unknown, checked_at: NOW },
 			]),
@@ -462,6 +529,70 @@ describe("canEnterMany", () => {
 			failure: "http_status",
 		});
 		expect(result[31]).toEqual(OK);
+	});
+
+	test("分割は並列に引く（1 つが止まっても他を待たせない）", async () => {
+		const viewer = did("viewer");
+		const hosts = Array.from({ length: 65 }, () => did("host"));
+		const follows = new Set(hosts.map((h) => `${viewer}>${h}`));
+		const ok = fakeAppView(follows);
+		let inFlight = 0;
+		let maxInFlight = 0;
+		const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+			inFlight += 1;
+			maxInFlight = Math.max(maxInFlight, inFlight);
+			// 少し待ってから返す。直列なら同時に走るのは 1 本だけ
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			inFlight -= 1;
+			return ok.fetchFn(input, init);
+		}) as typeof fetch;
+
+		const result = await canEnterMany(
+			viewer,
+			hosts.map((hostDid) => ({ visibility: "followers" as const, hostDid })),
+			deps(fetchFn),
+		);
+		expect(result).toEqual(hosts.map(() => OK));
+		expect(maxInFlight).toBe(3);
+	});
+
+	test("フォローしていない結果は 60 秒で引き直し、フォローしている結果は 10 分置く", async () => {
+		const viewer = did("viewer");
+		const followed = did("followed");
+		const none = did("none");
+		const { fetchFn, calls } = fakeAppView(
+			followsFor("follower", followed, viewer),
+		);
+		const rooms = [followed, none].map((hostDid) => ({
+			visibility: "followers" as const,
+			hostDid,
+		}));
+
+		expect(await canEnterMany(viewer, rooms, deps(fetchFn))).toEqual([
+			OK,
+			deny("not_follower"),
+		]);
+		await canEnterMany(
+			viewer,
+			rooms,
+			deps(fetchFn, NOW + REL_CACHE_DENY_TTL_SECONDS),
+		);
+		expect(calls).toEqual([
+			{ actor: viewer, others: [followed, none] },
+			{ actor: viewer, others: [none] },
+		]);
+	});
+
+	test("link は ok を返す（一覧から除くのは呼び出し側）", async () => {
+		const { fetchFn, calls } = fakeAppView(new Set());
+		expect(
+			await canEnterMany(
+				did("viewer"),
+				[{ visibility: "link", hostDid: did("host") }],
+				deps(fetchFn),
+			),
+		).toEqual([OK]);
+		expect(calls).toEqual([]);
 	});
 
 	test("閲覧者がホストのルームは引かずに入れる", async () => {
