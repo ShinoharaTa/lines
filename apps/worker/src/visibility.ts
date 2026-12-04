@@ -28,6 +28,8 @@ export const REL_CACHE_TTL_SECONDS = 10 * 60;
 // 出典: https://github.com/bluesky-social/bsky/blob/main/lexicons/app/bsky/graph/getRelationships.json
 // （parameters.others.maxLength = 30。atproto リポジトリの lexicons/ は app.bsky の正本をこのリポジトリに移している）
 export const GET_RELATIONSHIPS_MAX_OTHERS = 30;
+// AppView が応答しないときに打ち切るまでの時間。打ち切りは network の失敗として扱う
+export const APPVIEW_TIMEOUT_MS = 5000;
 
 export class AppViewError extends Error {
 	constructor(readonly failure: AppViewFailure) {
@@ -66,6 +68,7 @@ export async function getRelationships(
 	try {
 		res = await fetchFn(url.toString(), {
 			headers: { Accept: "application/json" },
+			signal: AbortSignal.timeout(APPVIEW_TIMEOUT_MS),
 		});
 	} catch {
 		throw new AppViewError("network");

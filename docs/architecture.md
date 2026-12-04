@@ -27,6 +27,8 @@
 - 4 種: `public` / `followers` / `mutuals` / `link`。
 - フォロー関係は、公開 AppView の `app.bsky.graph.getRelationships` で引く（認証は要らない）。
   - actor = ホスト、others = 入室者。`followedBy` があればフォロワー。`following` もあれば相互フォロー。
+  - 一覧用のまとめ判定は actor = 閲覧者、others = ホスト群（30 件ずつ）。向きが逆なので `following` があればフォロワー。`followedBy` もあれば相互フォロー。
+  - app.bsky の lexicon の正本は bluesky-social/bsky に移った: https://github.com/bluesky-social/bsky/tree/main/lexicons/app/bsky/graph
 - 判定は、Worker が WS を upgrade する前に 1 回行う。結果は D1 の `rel_cache` に 10 分置く。AppView が失敗したら入室を断る。
 - 一覧には、入れる人にだけ出す。`link` は一覧に出さず、推測できない room id で守る。
 - SFU の受信を中継する前にも、Worker がその人が入室済みかを確かめる。

@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, test } from "vitest";
 import {
 	APPVIEW_ORIGIN,
+	APPVIEW_TIMEOUT_MS,
 	canEnter,
 	canEnterMany,
 	type Decision,
@@ -263,6 +264,36 @@ describe("canEnter: AppView の失敗は拒否", () => {
 			.first();
 		expect(row).toBeNull();
 	});
+
+	test(
+		`AppView が応答しなければ ${APPVIEW_TIMEOUT_MS}ms で打ち切り、network として拒否する`,
+		async () => {
+			let signal: AbortSignal | null | undefined;
+			// 応答を返さず、signal が切れたら fetch と同じく投げる
+			const fetchFn = ((_input: RequestInfo | URL, init?: RequestInit) => {
+				signal = init?.signal;
+				return new Promise<Response>((_resolve, reject) => {
+					signal?.addEventListener("abort", () => reject(signal?.reason));
+				});
+			}) as typeof fetch;
+			const started = Date.now();
+			expect(
+				await canEnter(
+					{
+						visibility: "followers",
+						hostDid: did("host"),
+						viewerDid: did("viewer"),
+					},
+					deps(fetchFn),
+				),
+			).toEqual({ ok: false, reason: "appview_failed", failure: "network" });
+			expect(signal?.aborted).toBe(true);
+			expect(Date.now() - started).toBeGreaterThanOrEqual(
+				APPVIEW_TIMEOUT_MS - 100,
+			);
+		},
+		APPVIEW_TIMEOUT_MS + 5000,
+	);
 
 	test("public / link は AppView が落ちていても入れる", async () => {
 		const fetchFn = (async () => {
