@@ -132,12 +132,14 @@ describe("canEnter: rel_cache", () => {
 			.first();
 	}
 
-	test("引いた結果を 0/1 で保存し、相互フォローなら 10 分以内は AppView を引かない", async () => {
+	test("引いた結果を 0/1 で保存し、入室者がホストをフォローしていれば 10 分以内は AppView を引かない", async () => {
 		const host = did("host");
 		const viewer = did("viewer");
-		const { fetchFn, calls } = fakeAppView(followsFor("mutual", host, viewer));
+		const { fetchFn, calls } = fakeAppView(
+			followsFor("follower", host, viewer),
+		);
 		const room = {
-			visibility: "mutuals" as const,
+			visibility: "followers" as const,
 			hostDid: host,
 			viewerDid: viewer,
 		};
@@ -145,7 +147,7 @@ describe("canEnter: rel_cache", () => {
 		expect(await canEnter(room, deps(fetchFn))).toEqual(OK);
 		expect(await cacheRow(viewer, host)).toEqual({
 			viewer_follows: 1,
-			host_follows: 1,
+			host_follows: 0,
 			checked_at: NOW,
 		});
 
@@ -154,8 +156,8 @@ describe("canEnter: rel_cache", () => {
 		expect(calls).toHaveLength(1);
 	});
 
-	test.each(["none", "follower", "followed"] as Rel[])(
-		`相互でない結果（%s）は ${REL_CACHE_DENY_TTL_SECONDS} 秒で引き直す`,
+	test.each(["none", "followed"] as Rel[])(
+		`入室者がフォローしていない結果（%s）は ${REL_CACHE_DENY_TTL_SECONDS} 秒で引き直す`,
 		async (rel) => {
 			const host = did("host");
 			const viewer = did("viewer");
@@ -316,6 +318,10 @@ describe("canEnter: AppView の失敗は拒否", () => {
 		expect(row).toBeNull();
 	});
 
+	test("既定の打ち切りは 5000ms", () => {
+		expect(APPVIEW_TIMEOUT_MS).toBe(5000);
+	});
+
 	test("429 は rate_limited として、Retry-After を記録する", async () => {
 		const fetchFn = (async () =>
 			new Response("slow down", {
@@ -466,11 +472,9 @@ describe("canEnterMany", () => {
 		const insert = env.DB.prepare(
 			"INSERT INTO rel_cache (viewer_did, host_did, viewer_follows, host_follows, checked_at) VALUES (?, ?, 1, 0, ?)",
 		);
-		// 1/0（相互でない）なので期限は REL_CACHE_DENY_TTL_SECONDS
-		await insert
-			.bind(viewer, fresh, NOW - REL_CACHE_DENY_TTL_SECONDS + 1)
-			.run();
-		await insert.bind(viewer, stale, NOW - REL_CACHE_DENY_TTL_SECONDS).run();
+		// 1/0（入室者がフォローしている）なので期限は REL_CACHE_TTL_SECONDS
+		await insert.bind(viewer, fresh, NOW - REL_CACHE_TTL_SECONDS + 1).run();
+		await insert.bind(viewer, stale, NOW - REL_CACHE_TTL_SECONDS).run();
 
 		const { fetchFn, calls } = fakeAppView(follows);
 		const result = await canEnterMany(
@@ -491,7 +495,7 @@ describe("canEnterMany", () => {
 			.all();
 		expect(results).toEqual(
 			expect.arrayContaining([
-				{ host_did: fresh, checked_at: NOW - REL_CACHE_DENY_TTL_SECONDS + 1 },
+				{ host_did: fresh, checked_at: NOW - REL_CACHE_TTL_SECONDS + 1 },
 				{ host_did: stale, checked_at: NOW },
 				{ host_did: unknown, checked_at: NOW },
 			]),
@@ -552,14 +556,14 @@ describe("canEnterMany", () => {
 		expect(maxInFlight).toBe(3);
 	});
 
-	test("相互でない結果は 60 秒で引き直し、相互は 10 分置く", async () => {
+	test("フォローしていない結果は 60 秒で引き直し、フォローしている結果は 10 分置く", async () => {
 		const viewer = did("viewer");
-		const mutual = did("mutual");
+		const followed = did("followed");
 		const none = did("none");
 		const { fetchFn, calls } = fakeAppView(
-			followsFor("mutual", mutual, viewer),
+			followsFor("follower", followed, viewer),
 		);
-		const rooms = [mutual, none].map((hostDid) => ({
+		const rooms = [followed, none].map((hostDid) => ({
 			visibility: "followers" as const,
 			hostDid,
 		}));
@@ -574,7 +578,7 @@ describe("canEnterMany", () => {
 			deps(fetchFn, NOW + REL_CACHE_DENY_TTL_SECONDS),
 		);
 		expect(calls).toEqual([
-			{ actor: viewer, others: [mutual, none] },
+			{ actor: viewer, others: [followed, none] },
 			{ actor: viewer, others: [none] },
 		]);
 	});

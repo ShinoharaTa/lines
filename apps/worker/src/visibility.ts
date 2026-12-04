@@ -1,6 +1,7 @@
 // 公開範囲の判定（docs/architecture.md の「公開範囲」）。
 // フォロー関係は公開 AppView の app.bsky.graph.getRelationships で引き、D1 の rel_cache に置く。
-// 置く時間は、相互フォローなら 10 分、それ以外（どこかの公開範囲で拒否につながる結果）は 60 秒。
+// 置く時間は、入室者がホストをフォローしていれば 10 分、していなければ 60 秒。
+// （相互限定でホストのフォロー返しを待つ場合は最長 10 分かかるが、許容する）
 
 export type Visibility = "public" | "followers" | "mutuals" | "link";
 
@@ -31,9 +32,9 @@ export type VisibilityDeps = {
 };
 
 export const APPVIEW_ORIGIN = "https://public.api.bsky.app";
-// 相互フォロー（どの公開範囲でも入れる）の結果を置く時間
+// 入室者がホストをフォローしている結果を置く時間
 export const REL_CACHE_TTL_SECONDS = 10 * 60;
-// それ以外（拒否につながる結果）を置く時間。フォローしてから入り直す人を長く待たせない
+// 入室者がホストをフォローしていない結果を置く時間。フォローしてから入り直す人を長く待たせない
 export const REL_CACHE_DENY_TTL_SECONDS = 60;
 // getRelationships の others の上限。
 // 出典: https://github.com/bluesky-social/bsky/blob/main/lexicons/app/bsky/graph/getRelationships.json
@@ -178,12 +179,12 @@ async function readCache(
 	const denySince = now - REL_CACHE_DENY_TTL_SECONDS;
 	for (const part of chunk(hostDids, CACHE_LOOKUP_CHUNK)) {
 		const placeholders = part.map(() => "?").join(", ");
-		// 相互フォローの行は 10 分、それ以外は 60 秒で期限切れ
+		// 入室者がホストをフォローしている行は 10 分、していない行は 60 秒で期限切れ
 		const { results } = await db
 			.prepare(
 				`SELECT host_did, viewer_follows, host_follows FROM rel_cache
 				 WHERE viewer_did = ? AND host_did IN (${placeholders})
-				   AND checked_at > CASE WHEN viewer_follows = 1 AND host_follows = 1 THEN ? ELSE ? END`,
+				   AND checked_at > CASE WHEN viewer_follows = 1 THEN ? ELSE ? END`,
 			)
 			.bind(viewerDid, ...part, since, denySince)
 			.all<CacheRow>();
@@ -234,7 +235,7 @@ function chunk<T>(items: T[], size: number): T[][] {
 }
 
 // 入室の判定。ホスト本人は常に入れる。public / link は関係を引かない。
-// followers / mutuals は rel_cache を見て、無いか期限（相互なら 10 分、それ以外は 60 秒）を過ぎていれば
+// followers / mutuals は rel_cache を見て、無いか期限（入室者がフォローしていれば 10 分、いなければ 60 秒）を過ぎていれば
 // AppView を引き直す（actor = ホスト、others = 入室者）
 export async function canEnter(
 	entry: { visibility: Visibility; hostDid: string; viewerDid: string },
